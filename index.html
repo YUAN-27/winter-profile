@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Winter Profile</title>
+<style>
+  :root { color-scheme: dark; font-family: "Courier New", monospace; background: #040509; color: #e5e9f5; }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  main { position: relative; width: min(83%, 1000px); margin: clamp(42px, 10vh, 110px) auto 54px; }
+  .scene { display: block; position: relative; width: 100%; aspect-ratio: 2370 / 972; overflow: hidden; border: 1px solid #aab3c9; }
+  .scene img { position: absolute; width: 131.646%; max-width: none; height: auto; left: -15.823%; top: -40.535%; }
+  .dialogue { margin-top: clamp(14px, 2vw, 24px); padding: clamp(20px, 4vw, 54px) clamp(18px, 6vw, 72px) 20px; border: 1px solid #929aac; border-top-width: 2px; background: #080a11; }
+  .line { margin: 0; min-height: 4.5em; font-size: clamp(16px, 2.2vw, 24px); line-height: 1.5; }
+  .controls { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 18px; margin-top: 15px; }
+  nav { display: flex; flex-wrap: wrap; gap: 6px 15px; }
+  button { font: inherit; font-size: .88rem; background: transparent; color: #becbe5; border: 0; padding: 6px 2px; cursor: pointer; }
+  button:hover, button[aria-current="step"] { color: white; text-decoration: underline; text-underline-offset: 4px; }
+  button:focus-visible { outline: 1px solid #a9c4ff; outline-offset: 4px; }
+  #advance { color: #e5efff; }
+  #easter-egg { inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #000; }
+  #easter-egg[open] { display: grid; place-items: center; }
+  #easter-egg::backdrop { background: #000; }
+  #easter-egg img { display: block; max-width: 100%; max-height: 100dvh; object-fit: contain; clip-path: inset(0 0 10%); }
+  #egg-back { position: absolute; left: 50%; bottom: max(28px, env(safe-area-inset-bottom)); transform: translateX(-50%); color: #ccc; }
+  #snow { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+  .flake { position: absolute; left: var(--x); top: -10px; width: var(--size); height: var(--size); border-radius: 50%; background: #c6d8ff; opacity: var(--opacity); animation: fall var(--duration) var(--delay) linear infinite; }
+  @keyframes fall { to { transform: translate(-12vw, calc(100vh + 20px)); } }
+  @media (max-width: 550px) { main { width: 90%; } }
+  @media (prefers-reduced-motion: reduce) { #snow { display: none; } }
+</style>
+<body>
+  <div id="snow" aria-hidden="true"></div>
+  <main>
+    <button class="scene" type="button" aria-label="Snowy scene. Activate three times to reveal a hidden screen.">
+      <img src="./zato-reference.jpg" alt="A snow-covered path and trees in a blue winter night scene from Z.A.T.O.">
+    </button>
+    <section class="dialogue" aria-label="Dialogue">
+      <p class="line" id="line" aria-hidden="true">Welcome to my GitHub. This is where I keep track of what I build and what I learn.</p>
+      <p id="announcement" role="status" style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden"></p>
+      <div class="controls">
+        <nav aria-label="Dialogue chapters">
+          <button type="button" data-chapter="0" aria-current="step">ABOUT</button>
+          <button type="button" data-chapter="1">PROJECTS</button>
+          <button type="button" data-chapter="2">DEV LOG</button>
+        </nav>
+        <button type="button" id="advance">CONTINUE →</button>
+      </div>
+    </section>
+  </main>
+  <dialog id="easter-egg" aria-label="Hidden screen">
+    <img src="./zato-easter-egg.jpg" alt="I love you. I love you. I love you. The line is shown in Russian and Chinese.">
+    <form method="dialog">
+      <button id="egg-back" type="submit" autofocus>BACK</button>
+    </form>
+  </dialog>
+  <script>
+    const chapters = [
+      "Welcome to my GitHub. This is where I keep track of what I build and what I learn.",
+      "Projects go here. Each entry will link to its repository and explain what you can do with it.",
+      "This is the dev log. I'll use it for recent changes, small experiments, and notes from building them."
+    ];
+    const line = document.querySelector("#line");
+    const announcement = document.querySelector("#announcement");
+    const advance = document.querySelector("#advance");
+    const chapterButtons = [...document.querySelectorAll("[data-chapter]")];
+    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+    let current = 0;
+    let timer = null;
+
+    function finishLine() {
+      clearInterval(timer);
+      timer = null;
+      line.textContent = chapters[current];
+      advance.textContent = current === chapters.length - 1 ? "REPLAY ↻" : "CONTINUE →";
+    }
+
+    function showChapter(index) {
+      clearInterval(timer);
+      current = index;
+      chapterButtons.forEach((button, number) => {
+        if (number === index) button.setAttribute("aria-current", "step");
+        else button.removeAttribute("aria-current");
+      });
+      const text = chapters[index];
+      announcement.textContent = text;
+      if (reducedMotion.matches) {
+        finishLine();
+        return;
+      }
+      line.textContent = "";
+      advance.textContent = "CONTINUE →";
+      let visible = 0;
+      timer = setInterval(() => {
+        line.textContent = text.slice(0, ++visible);
+        if (visible === text.length) finishLine();
+      }, 24);
+    }
+
+    function next() {
+      if (timer !== null) finishLine();
+      else showChapter((current + 1) % chapters.length);
+    }
+
+    chapterButtons.forEach(button => button.addEventListener("click", () => {
+      showChapter(Number(button.dataset.chapter));
+    }));
+    advance.addEventListener("click", next);
+    document.addEventListener("keydown", event => {
+      if (event.code === "Space" && event.target === document.body && !event.repeat && !egg.open) {
+        event.preventDefault();
+        next();
+      }
+    });
+    reducedMotion.addEventListener("change", () => {
+      if (reducedMotion.matches) finishLine();
+    });
+
+    const sceneButton = document.querySelector(".scene");
+    const egg = document.querySelector("#easter-egg");
+    let taps = 0;
+    let lastTap = 0;
+    sceneButton.addEventListener("click", () => {
+      const now = performance.now();
+      taps = now - lastTap > 1500 ? 1 : taps + 1;
+      lastTap = now;
+      if (taps === 3) {
+        taps = 0;
+        egg.showModal();
+      }
+    });
+
+    const snow = document.querySelector("#snow");
+    for (let index = 0; index < 85; index++) {
+      const flake = document.createElement("span");
+      const duration = 7 + Math.random() * 15;
+      flake.className = "flake";
+      flake.style.setProperty("--x", 112 * Math.random() + "vw");
+      flake.style.setProperty("--size", 1 + Math.random() * 3 + "px");
+      flake.style.setProperty("--opacity", .25 + Math.random() * .6);
+      flake.style.setProperty("--duration", duration + "s");
+      flake.style.setProperty("--delay", -Math.random() * duration + "s");
+      snow.append(flake);
+    }
+    showChapter(0);
+  </script>
+</body>
+</html>
